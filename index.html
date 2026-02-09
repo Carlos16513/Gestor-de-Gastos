@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Gastos </title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 Gestor de Gastos</h1>
+            <p class="subtitle">Controla tus finanzas de manera inteligente</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="registro">Registrar Gasto</button>
+            <button class="tab-btn" data-tab="presupuesto">💰 Presupuesto</button>
+            <button class="tab-btn" data-tab="resumen">Resumen</button>
+            <button class="tab-btn" data-tab="mensual">Vista Mensual</button>
+            <button class="tab-btn" data-tab="prestamos">Préstamos</button>
+        </nav>
+
+        <!-- Tab: Registro de Gastos -->
+        <div class="tab-content active" id="registro">
+            <div class="card">
+                <h2>Nuevo Gasto</h2>
+                <form id="gastoForm">
+                    <div class="form-group">
+                        <label for="concepto">Concepto</label>
+                        <input type="text" id="concepto" required placeholder="Ej: Supermercado">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="monto">Monto (S/)</label>
+                            <input type="number" id="monto" step="0.01" required placeholder="0.00">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="categoria">Categoría</label>
+                            <select id="categoria" required>
+                                <option value="">Seleccionar...</option>
+                                <option value="Alimentación">Alimentación</option>
+                                <option value="Transporte">Transporte</option>
+                                <option value="Servicios">Servicios</option>
+                                <option value="Entretenimiento">Entretenimiento</option>
+                                <option value="Salud">salud</option>
+                                <option value="Educación">Educación</option>
+                                <option value="Otros">Otros</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="fecha">Fecha</label>
+                        <input type="date" id="fecha" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="recurrente">
+                            <span>💫 Gasto recurrente mensual</span>
+                        </label>
+                        <small class="help-text">Este gasto se repetirá automáticamente cada mes</small>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Agregar Gasto</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Historial de Gastos</h2>
+                    <button class="btn btn-secondary" onclick="exportarExcel()">📊 Exportar Excel</button>
+                </div>
+                <div class="table-container">
+                    <table id="tablaGastos">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Concepto</th>
+                                <th>Categoría</th>
+                                <th>Monto</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listaGastos">
+                            <!-- Dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Presupuesto -->
+        <div class="tab-content" id="presupuesto">
+            <div class="card">
+                <h2>💰 Configurar Ingreso Mensual</h2>
+                <form id="ingresoForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="mesIngreso">Mes</label>
+                            <input type="month" id="mesIngreso" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="montoIngreso">Ingreso Mensual (S/)</label>
+                            <input type="number" id="montoIngreso" step="0.01" required placeholder="Ej: 3000.00">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Guardar Ingreso</button>
+                </form>
+            </div>
+
+            <!-- Resumen del Presupuesto Actual -->
+            <div class="card budget-summary-card" id="budgetSummaryCard">
+                <div class="card-header">
+                    <h2 id="budgetMonthTitle">Presupuesto del Mes Actual</h2>
+                    <div class="month-selector">
+                        <button class="btn btn-secondary" onclick="cambiarMesPresupuesto(-1)">◀</button>
+                        <span id="budgetMonthDisplay"></span>
+                        <button class="btn btn-secondary" onclick="cambiarMesPresupuesto(1)">▶</button>
+                    </div>
+                </div>
+
+                <div class="budget-visual">
+                    <div class="budget-circle" id="budgetCircle">
+                        <div class="budget-inner">
+                            <div class="budget-amount" id="budgetRemaining">S/0.00</div>
+                            <div class="budget-label">Disponible</div>
+                        </div>
+                    </div>
+
+                    <div class="budget-details">
+                        <div class="budget-item">
+                            <span class="budget-item-label">💵 Ingreso Total</span>
+                            <span class="budget-item-value" id="budgetIncome">S/0.00</span>
+                        </div>
+                        <div class="budget-item">
+                            <span class="budget-item-label">📊 Gastado</span>
+                            <span class="budget-item-value danger" id="budgetSpent">S/0.00</span>
+                        </div>
+                        <div class="budget-item">
+                            <span class="budget-item-label">💰 Disponible</span>
+                            <span class="budget-item-value success" id="budgetAvailable">S/0.00</span>
+                        </div>
+                        <div class="budget-item">
+                            <span class="budget-item-label">📈 Porcentaje Gastado</span>
+                            <span class="budget-item-value" id="budgetPercentage">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="budget-progress">
+                    <div class="budget-progress-bar" id="budgetProgressBar">
+                        <div class="budget-progress-fill" id="budgetProgressFill"></div>
+                    </div>
+                </div>
+
+                <div class="budget-status" id="budgetStatus">
+                    <p>⚠️ No has configurado un ingreso para este mes</p>
+                </div>
+            </div>
+
+            <!-- Historial de Ingresos -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>📊 Historial de Ingresos</h2>
+                    <button class="btn btn-secondary" onclick="exportarIngresosExcel()">📊 Exportar Ingresos</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mes</th>
+                                <th>Ingreso</th>
+                                <th>Gastado</th>
+                                <th>Disponible</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ingresosTable">
+                            <!-- Dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Alerta de Sobre-gasto -->
+            <div class="alert alert-warning" id="overspendingAlert" style="display: none;">
+                <h3>⚠️ Alerta de Sobre-gasto</h3>
+                <p id="overspendingMessage"></p>
+            </div>
+        </div>
+
+        <!-- Tab: Resumen -->
+        <div class="tab-content" id="resumen">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Gasto Diario</p>
+                        <p class="stat-value" id="gastoDiario">S/0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📆</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Gasto Mensual</p>
+                        <p class="stat-value" id="gastoMensual">S/0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Gasto Anual</p>
+                        <p class="stat-value" id="gastoAnual">S/0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Gastos por Categoría</h2>
+                <div id="categoriaChart" class="chart-container">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Últimos 12 Meses</h2>
+                <canvas id="graficoMensual"></canvas>
+            </div>
+        </div>
+
+        <!-- Tab: Vista Mensual -->
+        <div class="tab-content" id="mensual">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Vista por Meses</h2>
+                    <div class="month-controls">
+                        <button class="btn btn-secondary" onclick="cambiarVistaMeses('anterior')">◀ Anterior</button>
+                        <button class="btn btn-secondary" onclick="cambiarVistaMeses('hoy')">Hoy</button>
+                        <button class="btn btn-secondary" onclick="cambiarVistaMeses('siguiente')">Siguiente ▶</button>
+                    </div>
+                </div>
+                
+                <div class="months-grid" id="monthsGrid">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+
+            <!-- Detalle del mes seleccionado -->
+            <div class="card" id="monthDetailCard" style="display: none;">
+                <div class="card-header">
+                    <h2 id="monthDetailTitle">Detalle del Mes</h2>
+                    <div>
+                        <button class="btn btn-secondary" onclick="exportarMesExcel()">📊 Exportar Este Mes</button>
+                        <button class="btn btn-primary" onclick="copiarGastosAlSiguienteMes()">📅 Copiar Recurrentes al Siguiente Mes</button>
+                    </div>
+                </div>
+
+                <div class="month-stats">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <p class="stat-label">Total del Mes</p>
+                            <p class="stat-value" id="totalMesDetalle">$0.00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <p class="stat-label">Gastos Recurrentes</p>
+                            <p class="stat-value" id="recurrentesMesDetalle">$0.00</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <p class="stat-label">Cantidad de Gastos</p>
+                            <p class="stat-value" id="cantidadMesDetalle">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Concepto</th>
+                                <th>Categoría</th>
+                                <th>Monto</th>
+                                <th>Tipo</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthDetailTable">
+                            <!-- Dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Gestión de Gastos Recurrentes -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>⚙️ Gastos Recurrentes Mensuales</h2>
+                    <button class="btn btn-primary" onclick="aplicarRecurrentesTodosMeses()">🔄 Aplicar a Todos los Meses</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Concepto</th>
+                                <th>Categoría</th>
+                                <th>Monto</th>
+                                <th>Día del Mes</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recurrentesTable">
+                            <!-- Dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Resumen -->
+        <div class="tab-content" id="resumen">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Gasto Diario</p>
+                        <p class="stat-value" id="gastoDiario">S/0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📆</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Gasto Mensual</p>
+                        <p class="stat-value" id="gastoMensual">S/0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Gasto Anual</p>
+                        <p class="stat-value" id="gastoAnual">S/0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Gastos por Categoría</h2>
+                <div id="categoriaChart" class="chart-container">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Últimos 12 Meses</h2>
+                <canvas id="graficoMensual"></canvas>
+            </div>
+        </div>
+
+        <!-- Tab: Préstamos -->
+        <div class="tab-content" id="prestamos">
+            <div class="card">
+                <h2>Nuevo Préstamo</h2>
+                <form id="prestamoForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="nombrePrestamo">Nombre/Persona</label>
+                            <input type="text" id="nombrePrestamo" required placeholder="Ej: Juan Pérez">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="tipoPrestamo">Tipo</label>
+                            <select id="tipoPrestamo" required>
+                                <option value="prestado">Yo presté</option>
+                                <option value="recibido">Me prestaron</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="montoPrestamo">Monto</label>
+                            <input type="number" id="montoPrestamo" step="0.01" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fechaPrestamo">Fecha</label>
+                            <input type="date" id="fechaPrestamo" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="notasPrestamo">Notas</label>
+                        <textarea id="notasPrestamo" rows="2" placeholder="Descripción opcional"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Registrar Préstamo</button>
+                </form>
+            </div>
+
+            <div class="prestamos-summary">
+                <div class="stat-card success">
+                    <div class="stat-info">
+                        <p class="stat-label">💸 Dinero Prestado</p>
+                        <p class="stat-value" id="totalPrestado">S/0.00</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card danger">
+                    <div class="stat-info">
+                        <p class="stat-label">💳 Dinero Recibido</p>
+                        <p class="stat-value" id="totalRecibido">S/0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Lista de Préstamos</h2>
+                    <button class="btn btn-secondary" onclick="exportarPrestamosExcel()">📊 Exportar Préstamos</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Nombre</th>
+                                <th>Tipo</th>
+                                <th>Monto</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listaPrestamos">
+                            <!-- Dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
